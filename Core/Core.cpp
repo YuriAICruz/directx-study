@@ -15,9 +15,6 @@ HWND g_hWnd;
 LRESULT CALLBACK WndProc(HWND, UINT, WPARAM, LPARAM);
 
 bool InitWindow(HINSTANCE hInstance, int nCmdShow);
-bool InitD3D();
-void CleanD3D();
-void Render();
 
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int nCmdShow)
 {

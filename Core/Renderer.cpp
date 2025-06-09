@@ -3,12 +3,6 @@
 
 namespace DX11 
 {
-    Renderer::Vertex triangleVertices[] = {
-		{  0.0f,  0.5f, 0.0f },
-		{  0.5f, -0.5f, 0.0f },
-		{ -0.5f, -0.5f, 0.0f }
-	};
-
     bool Renderer::InitD3D(HWND& hWnd)
     {
         DXGI_SWAP_CHAIN_DESC scd = {};
@@ -75,13 +69,21 @@ namespace DX11
         vsBlob->Release();
         psBlob->Release();
 
+        m_meshVertices = LoadMeshFromFBX("Models/Model.fbx");
+
+        if (m_meshVertices.empty()) {
+            MessageBoxA(nullptr, "Failed to load FBX mesh", "Error", MB_OK);
+            return false;
+        }
+
         D3D11_BUFFER_DESC bd = {};
         bd.Usage = D3D11_USAGE_DEFAULT;
-        bd.ByteWidth = sizeof(triangleVertices);
+        bd.ByteWidth = static_cast<UINT>(m_meshVertices.size() * sizeof(Vertex));
         bd.BindFlags = D3D11_BIND_VERTEX_BUFFER;
+        bd.CPUAccessFlags = 0;
 
         D3D11_SUBRESOURCE_DATA initData = {};
-        initData.pSysMem = triangleVertices;
+        initData.pSysMem = m_meshVertices.data();
 
         g_pd3dDevice->CreateBuffer(&bd, &initData, &g_pVertexBuffer);
 
@@ -102,7 +104,7 @@ namespace DX11
         g_pImmediateContext->VSSetShader(g_pVertexShader, nullptr, 0);
         g_pImmediateContext->PSSetShader(g_pPixelShader, nullptr, 0);
 
-        g_pImmediateContext->Draw(3, 0);
+        g_pImmediateContext->Draw(static_cast<UINT>(m_meshVertices.size()), 0);
 
         g_pSwapChain->Present(1, 0);
     }
@@ -118,6 +120,30 @@ namespace DX11
         if (g_pInputLayout) g_pInputLayout->Release();
         if (g_pVertexShader) g_pVertexShader->Release();
         if (g_pPixelShader) g_pPixelShader->Release();
+    }
+
+    std::vector<Renderer::Vertex> Renderer::LoadMeshFromFBX(const std::string& filePath)
+    {
+        Assimp::Importer importer;
+        const aiScene* scene = importer.ReadFile(filePath,
+            aiProcess_Triangulate |
+            aiProcess_JoinIdenticalVertices |
+            aiProcess_SortByPType);
+
+        if (!scene || !scene->HasMeshes()) {
+            MessageBoxA(nullptr, importer.GetErrorString(), "Assimp Error", MB_OK);
+            return {};
+        }
+
+        std::vector<Vertex> vertices;
+
+        aiMesh* mesh = scene->mMeshes[0]; // load only first mesh
+        for (unsigned int i = 0; i < mesh->mNumVertices; ++i) {
+            aiVector3D pos = mesh->mVertices[i];
+            vertices.push_back({ pos.x, pos.y, pos.z });
+        }
+
+        return vertices;
     }
 
     HRESULT Renderer::CompileShaderFromFile(const wchar_t* filename, const char* entryPoint, const char* target, ID3DBlob** blob)

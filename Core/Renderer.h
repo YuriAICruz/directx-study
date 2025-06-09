@@ -17,6 +17,7 @@ namespace DX11
 		bool InitD3D(HWND& hWnd);
 		void Render();
 		void CleanD3D();
+		HRESULT CompileShaderFromFile(const wchar_t* filename, const char* entryPoint, const char* target, ID3DBlob** blob);
 	private:
 		D3D_FEATURE_LEVEL g_featureLevel;
 		ID3D11Device* g_pd3dDevice = nullptr;

@@ -3,29 +3,6 @@
 
 namespace DX11 
 {
-	const char* g_VS = R"(
-    struct VS_INPUT {
-        float3 Pos : POSITION;
-    };
-
-    struct PS_INPUT {
-        float4 Pos : SV_POSITION;
-    };
-
-    PS_INPUT main(VS_INPUT input) {
-        PS_INPUT output;
-        output.Pos = float4(input.Pos, 1.0);
-        return output;
-    }
-    )";
-
-	const char* g_PS = R"(
-    float4 main() : SV_TARGET {
-        return float4(1, 0, 0, 1); // Red
-    }
-    )";
-
-
     Renderer::Vertex triangleVertices[] = {
 		{  0.0f,  0.5f, 0.0f },
 		{  0.5f, -0.5f, 0.0f },
@@ -80,8 +57,8 @@ namespace DX11
         ID3DBlob* psBlob = nullptr;
         ID3DBlob* errorBlob = nullptr;
 
-        D3DCompile(g_VS, strlen(g_VS), nullptr, nullptr, nullptr, "main", "vs_5_0", 0, 0, &vsBlob, &errorBlob);
-        D3DCompile(g_PS, strlen(g_PS), nullptr, nullptr, nullptr, "main", "ps_5_0", 0, 0, &psBlob, &errorBlob);
+        CompileShaderFromFile(L"Shaders/VertexShader.hlsl", "main", "vs_5_0", &vsBlob);
+        CompileShaderFromFile(L"Shaders/PixelShader.hlsl", "main", "ps_5_0", &psBlob);
 
         // Create shaders
         g_pd3dDevice->CreateVertexShader(vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(), nullptr, &g_pVertexShader);
@@ -141,5 +118,26 @@ namespace DX11
         if (g_pInputLayout) g_pInputLayout->Release();
         if (g_pVertexShader) g_pVertexShader->Release();
         if (g_pPixelShader) g_pPixelShader->Release();
+    }
+
+    HRESULT Renderer::CompileShaderFromFile(const wchar_t* filename, const char* entryPoint, const char* target, ID3DBlob** blob)
+    {
+        ID3DBlob* errorBlob = nullptr;
+        HRESULT hr = D3DCompileFromFile(
+            filename, nullptr, D3D_COMPILE_STANDARD_FILE_INCLUDE,
+            entryPoint, target, 0, 0, blob, &errorBlob
+        );
+
+        if (FAILED(hr)) {
+            if (errorBlob) {
+                MessageBoxA(nullptr, (char*)errorBlob->GetBufferPointer(), "Shader Compile Error", MB_OK);
+                errorBlob->Release();
+            }
+            else {
+                MessageBoxA(nullptr, "Shader file not found or other error", "Error", MB_OK);
+            }
+        }
+
+        return hr;
     }
 }

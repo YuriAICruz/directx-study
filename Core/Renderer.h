@@ -24,12 +24,12 @@ namespace DX11
 
 		bool InitD3D(HWND& hWnd);
 		void Render();
-		void CleanD3D();
-		bool LoadMeshFromFBX(const std::string& filePath, std::vector<Vertex>& vertices, std::vector<uint32_t>& indices);
-		HRESULT CompileShaderFromFile(const wchar_t* filename, const char* entryPoint, const char* target, ID3DBlob** blob);
+		void CleanD3D() const;
+		static bool LoadMeshFromFBX(const std::string& filePath, std::vector<Vertex>& vertices, std::vector<uint32_t>& indices);
+		static HRESULT CompileShaderFromFile(const wchar_t* filename, const char* entryPoint, const char* target, ID3DBlob** blob);
 	private:
 		void CreateConstantBuffer();
-		void UpdateConstantBuffer();
+		void UpdateConstantBuffer() const;
 	private:
 		D3D_FEATURE_LEVEL g_featureLevel;
 		ID3D11Device* g_pd3dDevice = nullptr;

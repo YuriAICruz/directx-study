@@ -131,7 +131,7 @@ namespace DX11
         g_pSwapChain->Present(1, 0);
     }
 
-    void Renderer::CleanD3D()
+    void Renderer::CleanD3D() const
     {
         if (g_pRenderTargetView) g_pRenderTargetView->Release();
         if (g_pSwapChain) g_pSwapChain->Release();
@@ -209,7 +209,8 @@ namespace DX11
 
         g_pd3dDevice->CreateBuffer(&cbd, nullptr, &g_pConstantBuffer);
     }
-    void Renderer::UpdateConstantBuffer()
+    
+    void Renderer::UpdateConstantBuffer() const
     {
         DirectX::XMMATRIX world = DirectX::XMMatrixIdentity();
         DirectX::XMMATRIX view = DirectX::XMMatrixLookAtLH(

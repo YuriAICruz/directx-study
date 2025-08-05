@@ -102,11 +102,15 @@ namespace DX11
         // Save index count
         g_indexCount = static_cast<UINT>(m_meshIndices.size());
 
+        CreateConstantBuffer();
+        
         return true;
     }
 
     void Renderer::Render()
     {
+        UpdateConstantBuffer();
+        
         float clearColor[4] = { 0.2f, 0.3f, 0.4f, 1.0f }; // RGBA
         g_pImmediateContext->ClearRenderTargetView(g_pRenderTargetView, clearColor);
 
@@ -116,6 +120,8 @@ namespace DX11
         g_pImmediateContext->IASetIndexBuffer(g_pIndexBuffer, DXGI_FORMAT_R32_UINT, 0);
         g_pImmediateContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
         g_pImmediateContext->IASetInputLayout(g_pInputLayout);
+        
+        g_pImmediateContext->VSSetConstantBuffers(0, 1, &g_pConstantBuffer);
 
         g_pImmediateContext->VSSetShader(g_pVertexShader, nullptr, 0);
         g_pImmediateContext->PSSetShader(g_pPixelShader, nullptr, 0);
@@ -192,5 +198,30 @@ namespace DX11
         }
 
         return hr;
+    }
+    
+    void Renderer::CreateConstantBuffer()
+    {
+        D3D11_BUFFER_DESC cbd = {};
+        cbd.Usage = D3D11_USAGE_DEFAULT;
+        cbd.ByteWidth = sizeof(ConstantBuffer);
+        cbd.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
+
+        g_pd3dDevice->CreateBuffer(&cbd, nullptr, &g_pConstantBuffer);
+    }
+    void Renderer::UpdateConstantBuffer()
+    {
+        DirectX::XMMATRIX world = DirectX::XMMatrixIdentity();
+        DirectX::XMMATRIX view = DirectX::XMMatrixLookAtLH(
+            DirectX::XMVectorSet(0, 0, -5, 1), // Eye position
+            DirectX::XMVectorZero(),          // Look at origin
+            DirectX::XMVectorSet(0, 1, 0, 0)  // Up vector
+        );
+        DirectX::XMMATRIX proj = DirectX::XMMatrixPerspectiveFovLH(DirectX::XM_PIDIV4, 800.0f / 600.0f, 0.1f, 100.0f);
+
+        ConstantBuffer cb = {};
+        cb.worldViewProj = XMMatrixTranspose(world * view * proj); // Transpose for HLSL
+
+        g_pImmediateContext->UpdateSubresource(g_pConstantBuffer, 0, nullptr, &cb, 0, 0);
     }
 }

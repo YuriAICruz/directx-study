@@ -3,6 +3,7 @@
 #include <assimp/scene.h>
 #include <d3d11.h>
 #include <d3dcompiler.h>
+#include <DirectXMath.h>
 #pragma comment (lib, "d3d11.lib")
 #pragma comment(lib, "d3dcompiler.lib")
 #include <iostream>
@@ -16,11 +17,19 @@ namespace DX11
 			float x, y, z;
 		};
 
+		struct ConstantBuffer
+		{
+			DirectX::XMMATRIX worldViewProj;
+		};
+
 		bool InitD3D(HWND& hWnd);
 		void Render();
 		void CleanD3D();
 		bool LoadMeshFromFBX(const std::string& filePath, std::vector<Vertex>& vertices, std::vector<uint32_t>& indices);
 		HRESULT CompileShaderFromFile(const wchar_t* filename, const char* entryPoint, const char* target, ID3DBlob** blob);
+	private:
+		void CreateConstantBuffer();
+		void UpdateConstantBuffer();
 	private:
 		D3D_FEATURE_LEVEL g_featureLevel;
 		ID3D11Device* g_pd3dDevice = nullptr;
@@ -30,6 +39,7 @@ namespace DX11
 
 		ID3D11Buffer* g_pVertexBuffer = nullptr;
 		ID3D11Buffer* g_pIndexBuffer = nullptr;
+		ID3D11Buffer* g_pConstantBuffer = nullptr;
 		UINT g_indexCount = 0;
 		ID3D11InputLayout* g_pInputLayout = nullptr;
 		ID3D11VertexShader* g_pVertexShader = nullptr;

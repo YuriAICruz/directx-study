@@ -1,8 +1,6 @@
 #pragma once
 
-#include <assimp/Importer.hpp>
 #include <assimp/scene.h>
-#include <assimp/postprocess.h>
 #include <d3d11.h>
 #include <d3dcompiler.h>
 #pragma comment (lib, "d3d11.lib")
@@ -21,7 +19,7 @@ namespace DX11
 		bool InitD3D(HWND& hWnd);
 		void Render();
 		void CleanD3D();
-		std::vector<Vertex> LoadMeshFromFBX(const std::string& filePath);
+		bool LoadMeshFromFBX(const std::string& filePath, std::vector<Vertex>& vertices, std::vector<uint32_t>& indices);
 		HRESULT CompileShaderFromFile(const wchar_t* filename, const char* entryPoint, const char* target, ID3DBlob** blob);
 	private:
 		D3D_FEATURE_LEVEL g_featureLevel;
@@ -31,11 +29,14 @@ namespace DX11
 		ID3D11RenderTargetView* g_pRenderTargetView = nullptr;
 
 		ID3D11Buffer* g_pVertexBuffer = nullptr;
+		ID3D11Buffer* g_pIndexBuffer = nullptr;
+		UINT g_indexCount = 0;
 		ID3D11InputLayout* g_pInputLayout = nullptr;
 		ID3D11VertexShader* g_pVertexShader = nullptr;
 		ID3D11PixelShader* g_pPixelShader = nullptr;
 
 		std::vector<Vertex> m_meshVertices;
+		std::vector<uint32_t> m_meshIndices;
 	};
 }
 

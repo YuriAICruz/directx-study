@@ -1,5 +1,7 @@
 
 #include "Renderer.h"
+#include <assimp/Importer.hpp>
+#include <assimp/postprocess.h>
 
 namespace DX11 
 {
@@ -69,9 +71,8 @@ namespace DX11
         vsBlob->Release();
         psBlob->Release();
 
-        m_meshVertices = LoadMeshFromFBX("Models/Model.fbx");
-
-        if (m_meshVertices.empty()) {
+        if(!LoadMeshFromFBX("Models/Model.fbx", m_meshVertices, m_meshIndices))
+        {
             MessageBoxA(nullptr, "Failed to load FBX mesh", "Error", MB_OK);
             return false;
         }
@@ -87,6 +88,20 @@ namespace DX11
 
         g_pd3dDevice->CreateBuffer(&bd, &initData, &g_pVertexBuffer);
 
+        // Index buffer
+        D3D11_BUFFER_DESC ibDesc = {};
+        ibDesc.Usage = D3D11_USAGE_DEFAULT;
+        ibDesc.ByteWidth = UINT(m_meshIndices.size() * sizeof(uint32_t));
+        ibDesc.BindFlags = D3D11_BIND_INDEX_BUFFER;
+
+        D3D11_SUBRESOURCE_DATA ibData = {};
+        ibData.pSysMem = m_meshIndices.data();
+
+        g_pd3dDevice->CreateBuffer(&ibDesc, &ibData, &g_pIndexBuffer);
+
+        // Save index count
+        g_indexCount = static_cast<UINT>(m_meshIndices.size());
+
         return true;
     }
 
@@ -98,13 +113,14 @@ namespace DX11
         UINT stride = sizeof(Vertex);
         UINT offset = 0;
         g_pImmediateContext->IASetVertexBuffers(0, 1, &g_pVertexBuffer, &stride, &offset);
+        g_pImmediateContext->IASetIndexBuffer(g_pIndexBuffer, DXGI_FORMAT_R32_UINT, 0);
         g_pImmediateContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
         g_pImmediateContext->IASetInputLayout(g_pInputLayout);
 
         g_pImmediateContext->VSSetShader(g_pVertexShader, nullptr, 0);
         g_pImmediateContext->PSSetShader(g_pPixelShader, nullptr, 0);
 
-        g_pImmediateContext->Draw(static_cast<UINT>(m_meshVertices.size()), 0);
+        g_pImmediateContext->DrawIndexed(g_indexCount, 0, 0);
 
         g_pSwapChain->Present(1, 0);
     }
@@ -122,28 +138,39 @@ namespace DX11
         if (g_pPixelShader) g_pPixelShader->Release();
     }
 
-    std::vector<Renderer::Vertex> Renderer::LoadMeshFromFBX(const std::string& filePath)
+    bool Renderer::LoadMeshFromFBX(const std::string& filePath, std::vector<Vertex>& vertices, std::vector<uint32_t>& indices)
     {
         Assimp::Importer importer;
         const aiScene* scene = importer.ReadFile(filePath,
             aiProcess_Triangulate |
             aiProcess_JoinIdenticalVertices |
-            aiProcess_SortByPType);
+            aiProcess_ConvertToLeftHanded |
+            aiProcess_GenNormals);
 
         if (!scene || !scene->HasMeshes()) {
             MessageBoxA(nullptr, importer.GetErrorString(), "Assimp Error", MB_OK);
-            return {};
+            return false;
         }
-
-        std::vector<Vertex> vertices;
-
+        
         aiMesh* mesh = scene->mMeshes[0]; // load only first mesh
+        
+        vertices.clear();
         for (unsigned int i = 0; i < mesh->mNumVertices; ++i) {
             aiVector3D pos = mesh->mVertices[i];
             vertices.push_back({ pos.x, pos.y, pos.z });
         }
 
-        return vertices;
+        indices.clear();
+        for (unsigned int i = 0; i < mesh->mNumFaces; ++i) {
+            aiFace& face = mesh->mFaces[i];
+            if (face.mNumIndices != 3) continue; // ensure it's a triangle
+
+            indices.push_back(face.mIndices[0]);
+            indices.push_back(face.mIndices[1]);
+            indices.push_back(face.mIndices[2]);
+        }
+
+        return true;
     }
 
     HRESULT Renderer::CompileShaderFromFile(const wchar_t* filename, const char* entryPoint, const char* target, ID3DBlob** blob)

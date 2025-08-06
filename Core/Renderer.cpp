@@ -1,9 +1,8 @@
-
 #include "Renderer.h"
 #include <assimp/Importer.hpp>
 #include <assimp/postprocess.h>
 
-namespace DX11 
+namespace DX11
 {
     bool Renderer::InitD3D(HWND& hWnd)
     {
@@ -57,21 +56,23 @@ namespace DX11
         CompileShaderFromFile(L"Shaders/PixelShader.hlsl", "main", "ps_5_0", &psBlob);
 
         // Create shaders
-        g_pd3dDevice->CreateVertexShader(vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(), nullptr, &g_pVertexShader);
+        g_pd3dDevice->CreateVertexShader(vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(), nullptr,
+                                         &g_pVertexShader);
         g_pd3dDevice->CreatePixelShader(psBlob->GetBufferPointer(), psBlob->GetBufferSize(), nullptr, &g_pPixelShader);
 
         // Input layout
         D3D11_INPUT_ELEMENT_DESC layoutDesc[] = {
-            { "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D11_INPUT_PER_VERTEX_DATA, 0 },
+            {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D11_INPUT_PER_VERTEX_DATA, 0},
         };
 
-        g_pd3dDevice->CreateInputLayout(layoutDesc, 1, vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(), &g_pInputLayout);
+        g_pd3dDevice->CreateInputLayout(layoutDesc, 1, vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(),
+                                        &g_pInputLayout);
 
         // Release shader blobs
         vsBlob->Release();
         psBlob->Release();
 
-        if(!LoadMeshFromFBX("Models/Model.fbx", m_meshVertices, m_meshIndices))
+        if (!LoadMeshFromFBX("Models/Model.fbx", m_meshVertices, m_meshIndices))
         {
             MessageBoxA(nullptr, "Failed to load FBX mesh", "Error", MB_OK);
             return false;
@@ -103,15 +104,15 @@ namespace DX11
         g_indexCount = static_cast<UINT>(m_meshIndices.size());
 
         CreateConstantBuffer();
-        
+
         return true;
     }
 
     void Renderer::Render()
     {
         UpdateConstantBuffer();
-        
-        float clearColor[4] = { 0.2f, 0.3f, 0.4f, 1.0f }; // RGBA
+
+        float clearColor[4] = {0.2f, 0.3f, 0.4f, 1.0f}; // RGBA
         g_pImmediateContext->ClearRenderTargetView(g_pRenderTargetView, clearColor);
 
         UINT stride = sizeof(Vertex);
@@ -120,7 +121,7 @@ namespace DX11
         g_pImmediateContext->IASetIndexBuffer(g_pIndexBuffer, DXGI_FORMAT_R32_UINT, 0);
         g_pImmediateContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
         g_pImmediateContext->IASetInputLayout(g_pInputLayout);
-        
+
         g_pImmediateContext->VSSetConstantBuffers(0, 1, &g_pConstantBuffer);
 
         g_pImmediateContext->VSSetShader(g_pVertexShader, nullptr, 0);
@@ -144,30 +145,42 @@ namespace DX11
         if (g_pPixelShader) g_pPixelShader->Release();
     }
 
-    bool Renderer::LoadMeshFromFBX(const std::string& filePath, std::vector<Vertex>& vertices, std::vector<uint32_t>& indices)
+    bool Renderer::LoadMeshFromFBX(const std::string& filePath, std::vector<Vertex>& vertices,
+                                   std::vector<uint32_t>& indices)
     {
         Assimp::Importer importer;
         const aiScene* scene = importer.ReadFile(filePath,
-            aiProcess_Triangulate |
-            aiProcess_JoinIdenticalVertices |
-            aiProcess_ConvertToLeftHanded |
-            aiProcess_GenNormals);
+                                                 aiProcess_Triangulate |
+                                                 aiProcess_JoinIdenticalVertices |
+                                                 aiProcess_ConvertToLeftHanded |
+                                                 aiProcess_GenNormals);
 
-        if (!scene || !scene->HasMeshes()) {
+        if (!scene || !scene->HasMeshes())
+        {
             MessageBoxA(nullptr, importer.GetErrorString(), "Assimp Error", MB_OK);
             return false;
         }
-        
+
         aiMesh* mesh = scene->mMeshes[0]; // load only first mesh
-        
+
         vertices.clear();
-        for (unsigned int i = 0; i < mesh->mNumVertices; ++i) {
+        for (unsigned int i = 0; i < mesh->mNumVertices; ++i)
+        {
             aiVector3D pos = mesh->mVertices[i];
-            vertices.push_back({ pos.x, pos.y, pos.z });
+
+            float u = 0.0f, v = 0.0f;
+            if (mesh->HasTextureCoords(0))
+            {
+                u = mesh->mTextureCoords[0][i].x;
+                v = mesh->mTextureCoords[0][i].y;
+            }
+
+            vertices.push_back({pos.x, pos.y, pos.z, u, v});
         }
 
         indices.clear();
-        for (unsigned int i = 0; i < mesh->mNumFaces; ++i) {
+        for (unsigned int i = 0; i < mesh->mNumFaces; ++i)
+        {
             aiFace& face = mesh->mFaces[i];
             if (face.mNumIndices != 3) continue; // ensure it's a triangle
 
@@ -179,7 +192,8 @@ namespace DX11
         return true;
     }
 
-    HRESULT Renderer::CompileShaderFromFile(const wchar_t* filename, const char* entryPoint, const char* target, ID3DBlob** blob)
+    HRESULT Renderer::CompileShaderFromFile(const wchar_t* filename, const char* entryPoint, const char* target,
+                                            ID3DBlob** blob)
     {
         ID3DBlob* errorBlob = nullptr;
         HRESULT hr = D3DCompileFromFile(
@@ -187,19 +201,22 @@ namespace DX11
             entryPoint, target, 0, 0, blob, &errorBlob
         );
 
-        if (FAILED(hr)) {
-            if (errorBlob) {
+        if (FAILED(hr))
+        {
+            if (errorBlob)
+            {
                 MessageBoxA(nullptr, (char*)errorBlob->GetBufferPointer(), "Shader Compile Error", MB_OK);
                 errorBlob->Release();
             }
-            else {
+            else
+            {
                 MessageBoxA(nullptr, "Shader file not found or other error", "Error", MB_OK);
             }
         }
 
         return hr;
     }
-    
+
     void Renderer::CreateConstantBuffer()
     {
         D3D11_BUFFER_DESC cbd = {};
@@ -209,14 +226,14 @@ namespace DX11
 
         g_pd3dDevice->CreateBuffer(&cbd, nullptr, &g_pConstantBuffer);
     }
-    
+
     void Renderer::UpdateConstantBuffer() const
     {
         DirectX::XMMATRIX world = DirectX::XMMatrixIdentity();
         DirectX::XMMATRIX view = DirectX::XMMatrixLookAtLH(
             DirectX::XMVectorSet(0, 0, -5, 1), // Eye position
-            DirectX::XMVectorZero(),          // Look at origin
-            DirectX::XMVectorSet(0, 1, 0, 0)  // Up vector
+            DirectX::XMVectorZero(), // Look at origin
+            DirectX::XMVectorSet(0, 1, 0, 0) // Up vector
         );
         DirectX::XMMATRIX proj = DirectX::XMMatrixPerspectiveFovLH(DirectX::XM_PIDIV4, 800.0f / 600.0f, 0.1f, 100.0f);
 

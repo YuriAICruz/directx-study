@@ -26,7 +26,7 @@ namespace DX11
             DirectX::XMMATRIX worldViewProj;
         };
 
-        bool InitD3D(HWND& hWnd);
+        bool InitD3D(HWND& hWnd, int width, int height);
         void Render(const Camera& camera) const;
         void CleanD3D() const;
         static HRESULT CompileShaderFromFile(const wchar_t* filename, const char* entryPoint, const char* target,

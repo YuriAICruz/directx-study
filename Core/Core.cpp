@@ -23,13 +23,13 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int nCmdShow)
 
     auto rdr = DX11::Renderer();
 
-    if (!rdr.InitD3D(g_hWnd)) return 0;
-
     RECT rect;
     GetClientRect(g_hWnd, &rect);
 
     int width = rect.right - rect.left;
     int height = rect.bottom - rect.top;
+
+    if (!rdr.InitD3D(g_hWnd, width, height)) return 0;
 
     camera.SetAspectRatio(width, height);
 

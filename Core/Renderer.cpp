@@ -7,12 +7,12 @@
 
 namespace DX11
 {
-    bool Renderer::InitD3D(HWND& hWnd)
+    bool Renderer::InitD3D(HWND& hWnd, int width, int height)
     {
         DXGI_SWAP_CHAIN_DESC scd = {};
         scd.BufferCount = 1;
-        scd.BufferDesc.Width = 800;
-        scd.BufferDesc.Height = 600;
+        scd.BufferDesc.Width = width;
+        scd.BufferDesc.Height = height;
         scd.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
         scd.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
         scd.OutputWindow = hWnd;

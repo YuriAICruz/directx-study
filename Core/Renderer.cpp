@@ -7,7 +7,7 @@ namespace Rendering
 {
     Renderer::~Renderer()
     {
-        if(g_pDevice!=nullptr) delete(g_pDevice);
+        delete(g_pDevice);
     }
 
     bool Renderer::InitD3D(HWND& hWnd, GRAPHICS_API api, int width, int height)

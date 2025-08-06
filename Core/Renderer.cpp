@@ -119,9 +119,9 @@ namespace DX11
         return true;
     }
 
-    void Renderer::Render() const
+    void Renderer::Render(const Camera& camera) const
     {
-        UpdateConstantBuffer();
+        UpdateConstantBuffer(camera);
 
         float clearColor[4] = {0.2f, 0.3f, 0.4f, 1.0f}; // RGBA
         g_pImmediateContext->ClearRenderTargetView(g_pRenderTargetView, clearColor);
@@ -293,19 +293,11 @@ namespace DX11
         g_pd3dDevice->CreateBuffer(&cbd, nullptr, &g_pConstantBuffer);
     }
 
-    void Renderer::UpdateConstantBuffer() const
+    void Renderer::UpdateConstantBuffer(const Camera& camera) const
     {
-        DirectX::XMMATRIX world = DirectX::XMMatrixIdentity();
-        DirectX::XMMATRIX view = DirectX::XMMatrixLookAtLH(
-            DirectX::XMVectorSet(0, 0, -5, 1), // Eye position
-            DirectX::XMVectorZero(), // Look at origin
-            DirectX::XMVectorSet(0, 1, 0, 0) // Up vector
-        );
-        DirectX::XMMATRIX proj = DirectX::XMMatrixPerspectiveFovLH(DirectX::XM_PIDIV4, 800.0f / 600.0f, 0.1f, 100.0f);
-
         ConstantBuffer cb = {};
-        cb.worldViewProj = XMMatrixTranspose(world * view * proj); // Transpose for HLSL
-
+        cb.worldViewProj = DirectX::XMMatrixTranspose(camera.world * camera.view * camera.proj);
+        
         g_pImmediateContext->UpdateSubresource(g_pConstantBuffer, 0, nullptr, &cb, 0, 0);
     }
 }

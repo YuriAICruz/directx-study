@@ -8,6 +8,8 @@
 #pragma comment(lib, "d3dcompiler.lib")
 #include <iostream>
 
+#include "Camera.h"
+
 namespace DX11
 {
     class Renderer
@@ -25,14 +27,14 @@ namespace DX11
         };
 
         bool InitD3D(HWND& hWnd);
-        void Render() const;
+        void Render(const Camera& camera) const;
         void CleanD3D() const;
         static HRESULT CompileShaderFromFile(const wchar_t* filename, const char* entryPoint, const char* target,
                                              ID3DBlob** blob);
 
     private:
         void CreateConstantBuffer();
-        void UpdateConstantBuffer() const;
+        void UpdateConstantBuffer(const Camera& camera) const;
         void CreateSampler();
         static bool LoadMeshFromFBX(const std::string& filePath, std::vector<Vertex>& vertices, std::vector<uint32_t>& indices);
         static bool LoadCreateTexture(const std::string& filePath, ID3D11Device* device, ID3D11ShaderResourceView** resourceView);

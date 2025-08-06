@@ -1,5 +1,5 @@
 // main.cpp
-#include <windows.h>
+#include "framework.h"
 #include <d3d11.h>
 #include <d3dcompiler.h>
 
@@ -10,6 +10,7 @@
 
 // Globals
 HWND g_hWnd;
+Camera camera;
 
 // Forward declarations
 LRESULT CALLBACK WndProc(HWND, UINT, WPARAM, LPARAM);
@@ -24,16 +25,27 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int nCmdShow)
 
     if (!rdr.InitD3D(g_hWnd)) return 0;
 
+    RECT rect;
+    GetClientRect(g_hWnd, &rect);
+
+    int width = rect.right - rect.left;
+    int height = rect.bottom - rect.top;
+
+    camera.SetAspectRatio(width, height);
+
     // Main loop
     MSG msg = {};
     while (msg.message != WM_QUIT)
     {
-        if (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE)) {
+        if (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE))
+        {
             TranslateMessage(&msg);
             DispatchMessage(&msg);
         }
-        else {
-            rdr.Render();
+        else
+        {
+            camera.UpdatePosition();
+            rdr.Render(camera);
         }
     }
 
@@ -65,9 +77,36 @@ bool InitWindow(HINSTANCE hInstance, int nCmdShow)
 
 LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
-    if (msg == WM_DESTROY) {
+    if (msg == WM_DESTROY)
+    {
         PostQuitMessage(0);
         return 0;
     }
+
+    switch (msg)
+    {
+    case WM_MOUSEMOVE:
+        {
+            static POINT lastPos = {-1, -1};
+            POINT currentPos;
+            currentPos.x = GET_X_LPARAM(lParam);
+            currentPos.y = GET_Y_LPARAM(lParam);
+
+            if (lastPos.x >= 0)
+            {
+                const float sensitivity = 0.2f;
+
+                int deltaX = currentPos.x - lastPos.x;
+                int deltaY = currentPos.y - lastPos.y;
+
+                camera.yaw += deltaX * sensitivity;
+                camera.pitch += deltaY * sensitivity;
+
+                // Clamp pitch here as above
+            }
+            lastPos = currentPos;
+        }
+    }
+
     return DefWindowProc(hwnd, msg, wParam, lParam);
 }

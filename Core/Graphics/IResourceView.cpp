@@ -1,0 +1,1 @@
+﻿#include "IResourceView.h"

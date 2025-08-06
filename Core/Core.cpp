@@ -6,6 +6,7 @@
 #pragma comment (lib, "d3d11.lib")
 #pragma comment(lib, "d3dcompiler.lib")
 
+#include "Camera.h"
 #include "Renderer.h"
 
 // Globals
@@ -21,7 +22,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int nCmdShow)
 {
     if (!InitWindow(hInstance, nCmdShow)) return 0;
 
-    auto rdr = DX11::Renderer();
+    auto rdr = Rendering::Renderer();
 
     RECT rect;
     GetClientRect(g_hWnd, &rect);
@@ -29,7 +30,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int nCmdShow)
     int width = rect.right - rect.left;
     int height = rect.bottom - rect.top;
 
-    if (!rdr.InitD3D(g_hWnd, width, height)) return 0;
+    if (!rdr.InitD3D(g_hWnd, Rendering::Renderer::GRAPHICS_API::DX11, width, height)) return 0;
 
     camera.SetAspectRatio(width, height);
 

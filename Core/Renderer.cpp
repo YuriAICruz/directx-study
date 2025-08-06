@@ -2,6 +2,9 @@
 #include <assimp/Importer.hpp>
 #include <assimp/postprocess.h>
 
+#define STB_IMAGE_IMPLEMENTATION
+#include "stb_image.h"
+
 namespace DX11
 {
     bool Renderer::InitD3D(HWND& hWnd)
@@ -63,9 +66,10 @@ namespace DX11
         // Input layout
         D3D11_INPUT_ELEMENT_DESC layoutDesc[] = {
             {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D11_INPUT_PER_VERTEX_DATA, 0},
+            { "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT,    0, offsetof(Vertex, u), D3D11_INPUT_PER_VERTEX_DATA, 0 },
         };
 
-        g_pd3dDevice->CreateInputLayout(layoutDesc, 1, vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(),
+        g_pd3dDevice->CreateInputLayout(layoutDesc, ARRAYSIZE(layoutDesc), vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(),
                                         &g_pInputLayout);
 
         // Release shader blobs
@@ -103,12 +107,19 @@ namespace DX11
         // Save index count
         g_indexCount = static_cast<UINT>(m_meshIndices.size());
 
+        if (!LoadCreateTexture("Textures/Model.png", g_pd3dDevice, &g_pTextureRV))
+        {
+            MessageBoxA(nullptr, "Failed to load Texture", "Error", MB_OK);
+            return false;
+        }
+        CreateSampler();
+
         CreateConstantBuffer();
 
         return true;
     }
 
-    void Renderer::Render()
+    void Renderer::Render() const
     {
         UpdateConstantBuffer();
 
@@ -121,6 +132,9 @@ namespace DX11
         g_pImmediateContext->IASetIndexBuffer(g_pIndexBuffer, DXGI_FORMAT_R32_UINT, 0);
         g_pImmediateContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
         g_pImmediateContext->IASetInputLayout(g_pInputLayout);
+        
+        g_pImmediateContext->PSSetShaderResources(0, 1, &g_pTextureRV);
+        g_pImmediateContext->PSSetSamplers(0, 1, &g_pSamplerLinear);
 
         g_pImmediateContext->VSSetConstantBuffers(0, 1, &g_pConstantBuffer);
 
@@ -168,14 +182,9 @@ namespace DX11
         {
             aiVector3D pos = mesh->mVertices[i];
 
-            float u = 0.0f, v = 0.0f;
-            if (mesh->HasTextureCoords(0))
-            {
-                u = mesh->mTextureCoords[0][i].x;
-                v = mesh->mTextureCoords[0][i].y;
-            }
+            aiVector3D uv = mesh->HasTextureCoords(0) ? mesh->mTextureCoords[0][i] : aiVector3D(0, 0, 0);
 
-            vertices.push_back({pos.x, pos.y, pos.z, u, v});
+            vertices.push_back({pos.x, pos.y, pos.z, uv.x, uv.y});
         }
 
         indices.clear();
@@ -192,6 +201,51 @@ namespace DX11
         return true;
     }
 
+    bool Renderer::LoadCreateTexture(const std::string& filePath, ID3D11Device* device, ID3D11ShaderResourceView** resourceView)
+    {
+        int width, height, channels;
+        unsigned char* imageData = stbi_load(filePath.c_str(), &width, &height, &channels, 4);
+
+        if (!imageData) {
+            MessageBoxA(nullptr, "Failed to load image", "Error", MB_OK);
+            return false;
+        }
+
+        D3D11_TEXTURE2D_DESC desc = {};
+        desc.Width = width;
+        desc.Height = height;
+        desc.MipLevels = 1;
+        desc.ArraySize = 1;
+        desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+        desc.SampleDesc.Count = 1;
+        desc.Usage = D3D11_USAGE_DEFAULT;
+        desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+
+        D3D11_SUBRESOURCE_DATA initData = {};
+        initData.pSysMem = imageData;
+        initData.SysMemPitch = width * 4;
+
+        ID3D11Texture2D* texture = nullptr;
+        HRESULT hr = device->CreateTexture2D(&desc, &initData, &texture);
+
+        if (FAILED(hr)) {
+            MessageBoxA(nullptr, "Failed to create texture", "Error", MB_OK);
+            stbi_image_free(imageData);
+            return false;
+        }
+
+        device->CreateShaderResourceView(texture, nullptr, resourceView);
+        texture->Release();
+        stbi_image_free(imageData);
+
+        if (!resourceView) {
+            MessageBoxA(nullptr, "Failed to load texture!", "Error", MB_OK);
+            return false;
+        }
+        
+        return true;
+    }
+    
     HRESULT Renderer::CompileShaderFromFile(const wchar_t* filename, const char* entryPoint, const char* target,
                                             ID3DBlob** blob)
     {
@@ -215,6 +269,18 @@ namespace DX11
         }
 
         return hr;
+    }
+
+    void Renderer::CreateSampler()
+    {
+        D3D11_SAMPLER_DESC sampDesc = {};
+        sampDesc.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
+        sampDesc.AddressU = sampDesc.AddressV = sampDesc.AddressW = D3D11_TEXTURE_ADDRESS_WRAP;
+        sampDesc.ComparisonFunc = D3D11_COMPARISON_NEVER;
+        sampDesc.MinLOD = 0;
+        sampDesc.MaxLOD = D3D11_FLOAT32_MAX;
+
+        g_pd3dDevice->CreateSamplerState(&sampDesc, &g_pSamplerLinear);
     }
 
     void Renderer::CreateConstantBuffer()

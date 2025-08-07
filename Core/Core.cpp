@@ -16,11 +16,12 @@ Camera camera;
 // Forward declarations
 LRESULT CALLBACK WndProc(HWND, UINT, WPARAM, LPARAM);
 
-bool InitWindow(HINSTANCE hInstance, int nCmdShow);
+bool InitWindow(HINSTANCE hInstance, int nCmdShow, int graphicsAPI);
 
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int nCmdShow)
 {
-    if (!InitWindow(hInstance, nCmdShow)) return 0;
+    auto graphicsAPI = Rendering::Renderer::GRAPHICS_API::DX11;
+    if (!InitWindow(hInstance, nCmdShow, graphicsAPI)) return 0;
 
     auto rdr = Rendering::Renderer();
 
@@ -30,7 +31,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int nCmdShow)
     int width = rect.right - rect.left;
     int height = rect.bottom - rect.top;
 
-    if (!rdr.InitD3D(g_hWnd, Rendering::Renderer::GRAPHICS_API::DX11, width, height)) return 0;
+    if (!rdr.InitD3D(g_hWnd, graphicsAPI, width, height)) return 0;
 
     camera.SetAspectRatio(width, height);
 
@@ -54,7 +55,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int nCmdShow)
     return 0;
 }
 
-bool InitWindow(HINSTANCE hInstance, int nCmdShow)
+bool InitWindow(HINSTANCE hInstance, int nCmdShow, int graphicsAPI)
 {
     const wchar_t CLASS_NAME[] = L"DX11WindowClass";
 
@@ -64,8 +65,23 @@ bool InitWindow(HINSTANCE hInstance, int nCmdShow)
     wc.lpszClassName = CLASS_NAME;
     RegisterClass(&wc);
 
+    const wchar_t* windowTitle;
+    switch (graphicsAPI)
+    {
+    case Rendering::Renderer::GRAPHICS_API::DX11:
+        windowTitle = L"DirectX Renderer (DX11)";
+        break;
+    case Rendering::Renderer::GRAPHICS_API::DX12:
+        windowTitle = L"DirectX Renderer (DX12)";
+        break;
+    default:
+        MessageBoxA(nullptr, "Invalid Graphics API", "Error", MB_OK);
+        return false;
+    }
+    
+
     g_hWnd = CreateWindowEx(
-        0, CLASS_NAME, L"DX11 Renderer",
+        0, CLASS_NAME, windowTitle,
         WS_OVERLAPPEDWINDOW,
         CW_USEDEFAULT, CW_USEDEFAULT, 800, 600,
         nullptr, nullptr, hInstance, nullptr

@@ -45,8 +45,8 @@ Graphics_DX11::Graphics_DX11(HWND hWnd, int width, int height)
     g_pImmediateContext->OMSetRenderTargets(1, &g_pRenderTargetView, nullptr);
 
     D3D11_VIEWPORT vp = {};
-    vp.Width = 800.0f;
-    vp.Height = 600.0f;
+    vp.Width = static_cast<float>(width);
+    vp.Height = static_cast<float>(height);
     vp.MinDepth = 0.0f;
     vp.MaxDepth = 1.0f;
     vp.TopLeftX = 0;

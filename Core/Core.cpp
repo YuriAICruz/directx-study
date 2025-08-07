@@ -20,7 +20,7 @@ bool InitWindow(HINSTANCE hInstance, int nCmdShow, int graphicsAPI);
 
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int nCmdShow)
 {
-    auto graphicsAPI = Rendering::Renderer::GRAPHICS_API::DX11;
+    auto graphicsAPI = Rendering::Renderer::GRAPHICS_API::DX12;
     if (!InitWindow(hInstance, nCmdShow, graphicsAPI)) return 0;
 
     auto rdr = Rendering::Renderer();

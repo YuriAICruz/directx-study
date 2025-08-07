@@ -1,5 +1,5 @@
 ﻿#pragma once
-#include "Graphics_DX11.h"
+#include "../framework.h"
 #include "IDevice.h"
 
 class Graphics_DX12 : public IDevice

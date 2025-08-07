@@ -26,6 +26,15 @@ protected:
     void UpdateConstantBuffer(const Camera& camera) const override;
 private:
     static bool CompileShaders(ID3DBlob** vertexShaderBlob, ID3DBlob** pixelShaderBlob);
+    bool CreateDevice();
+    bool CreateFence();
+    bool CreateCommands();
+    bool CreateSwapChain(HWND hWnd, int width, int height);
+    bool CreateDescriptorHeaps(const UINT& frameCount);
+    bool CreateRootSignature();
+    bool CreatePipelineState();
+    bool CreateConstantBuffers();
+    bool CreateVertexIndexBuffers();
 
 private:
     ID3D12Device* g_pd3dDevice = nullptr;

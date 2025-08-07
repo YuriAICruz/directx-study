@@ -7,6 +7,7 @@ namespace Rendering
 {
     Renderer::~Renderer()
     {
+        CleanD3D();
         delete(g_pDevice);
     }
 

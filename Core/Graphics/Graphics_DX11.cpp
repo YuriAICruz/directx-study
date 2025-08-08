@@ -4,8 +4,6 @@
 #include <assimp/scene.h>
 #include <assimp/Importer.hpp>
 #include <iostream>
-
-#define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
 
 Graphics_DX11::Graphics_DX11(HWND hWnd, int width, int height)
@@ -124,7 +122,7 @@ Graphics_DX11::Graphics_DX11(HWND hWnd, int width, int height)
 void Graphics_DX11::Render(const Camera& camera) const
 {
     UpdateConstantBuffer(camera);
-    
+
     float clearColor[4] = {0.2f, 0.3f, 0.4f, 1.0f}; // RGBA
     g_pImmediateContext->ClearRenderTargetView(g_pRenderTargetView, clearColor);
 
@@ -154,7 +152,7 @@ void Graphics_DX11::CleanD3D() const
     if (g_pSwapChain) g_pSwapChain->Release();
     if (g_pImmediateContext) g_pImmediateContext->Release();
     if (g_pd3dDevice) g_pd3dDevice->Release();
-    
+
     if (g_pTextureRV) g_pd3dDevice->Release();
     if (g_pSamplerLinear) g_pd3dDevice->Release();
     if (g_pConstantBuffer) g_pd3dDevice->Release();

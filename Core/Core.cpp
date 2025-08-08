@@ -9,6 +9,9 @@
 #include "Camera.h"
 #include "Renderer.h"
 
+#define STB_IMAGE_IMPLEMENTATION
+#include "stb_image.h"
+
 // Globals
 HWND g_hWnd;
 Camera camera;

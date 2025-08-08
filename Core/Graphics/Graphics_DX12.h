@@ -24,15 +24,20 @@ public:
     void CleanD3D() const override;
 protected:
     void UpdateConstantBuffer(const Camera& camera) const override;
+    bool LoadCreateTexture(const std::string& filePath);
 private:
     static bool CompileShaders(ID3DBlob** vertexShaderBlob, ID3DBlob** pixelShaderBlob);
     bool CreateDevice();
     bool CreateFence();
     bool CreateCommands();
-    bool CreateSwapChain(HWND hWnd, int width, int height);
+    bool CreateSwapChain(HWND hWnd, int width, int height, const UINT frameCount);
     bool CreateDescriptorHeaps(const UINT& frameCount);
     bool CreateRootSignature();
     bool CreatePipelineState();
+    bool CloseCommandList() const;
+    bool WaitForPreviousFrame() const;
+    bool ResetCommands() const;
+    void CreateVertexAndIndexView(UINT vertexBufferSize, UINT indexBufferSize);
     bool CreateConstantBuffers();
     bool CreateVertexIndexBuffers();
 
@@ -46,8 +51,8 @@ private:
     IDXGIFactory4* g_pdxgiFactory = nullptr;
     IDXGISwapChain3* g_pswapChain = nullptr;
     ID3D12DescriptorHeap* g_prtvHeap = nullptr;
-    ID3D12DescriptorHeap* g_pcbvHeap = nullptr;
-    ID3D12DescriptorHeap* g_samplerHeap = nullptr;
+    ID3D12DescriptorHeap* g_pCbvSrvHeap = nullptr;
+    ID3D12DescriptorHeap* g_pSamplerHeap = nullptr;
     ID3D12RootSignature* g_prootSignature = nullptr;
     ID3D12PipelineState* g_ppipelineState = nullptr;
 
@@ -55,6 +60,8 @@ private:
     ID3D12Resource* g_pvertexBufferUpload = nullptr;
     ID3D12Resource* g_pindexBuffer = nullptr;
     ID3D12Resource* g_pindexBufferUpload = nullptr;
+    ID3D12Resource* g_pTexture = nullptr;
+    ID3D12Resource* g_pTextureUploadHeap = nullptr;
 
     ID3D12Resource* g_pConstantBuffer = nullptr;
     mutable UINT8* g_pConstantBufferDataBegin = nullptr;
@@ -66,4 +73,11 @@ private:
     std::vector<uint32_t> m_meshIndices;
     D3D12_VERTEX_BUFFER_VIEW g_vertexBufferView;
     D3D12_INDEX_BUFFER_VIEW g_indexBufferView;
+
+    static const UINT frameCount = 2;
+    ID3D12Resource* g_pRenderTargets[frameCount];
+    
+    mutable UINT m_frameIndex;
+    UINT m_rtvDescriptorSize;
+    UINT m_cbvSrvDescriptorSize;
 };

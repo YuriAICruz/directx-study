@@ -20,7 +20,6 @@ public:
 
 protected:
     static bool LoadMeshFromFBX(const std::string& filePath, std::vector<Vertex>& vertices, std::vector<uint32_t>& indices);
-    virtual bool LoadCreateTexture(const std::string& filePath);
     virtual void CreateConstantBuffer();
     virtual void UpdateConstantBuffer(const Camera& camera) const;
     virtual void CreateSampler();

@@ -59,12 +59,6 @@ bool IDevice::LoadMeshFromFBX(const std::string& filePath, std::vector<Vertex>& 
     return true;
 }
 
-bool IDevice::LoadCreateTexture(const std::string& filePath)
-{
-    MessageBoxA(nullptr, "Not Implemented", "Error", MB_OK);
-    return false;
-}
-
 void IDevice::CreateConstantBuffer()
 {
     MessageBoxA(nullptr, "Not Implemented", "Error", MB_OK);

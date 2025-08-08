@@ -23,11 +23,12 @@ public:
 protected:
     static HRESULT CompileShaderFromFile(const wchar_t* filename, const char* entryPoint, const char* target,
                                          ID3DBlob** blob);
-    bool LoadCreateTexture(const std::string& filePath) override;
     void CreateConstantBuffer() override;
     void UpdateConstantBuffer(const Camera& camera) const override;
     void CreateSampler() override;
 
+private:
+    bool LoadCreateTexture(const std::string& filePath);
 private:
     D3D_FEATURE_LEVEL g_featureLevel;
     ID3D11Device* g_pd3dDevice = nullptr;
